@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>분수 덧셈·뺄셈 퀴즈</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#f5f0ff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem 1rem 3rem}
+.qwrap{width:100%;max-width:560px}
+
+.top-bar{display:flex;align-items:center;justify-content:space-between;background:#EEEDFE;border-radius:14px;padding:10px 16px;margin-bottom:1.2rem}
+.tb-score-label{font-size:12px;color:#534AB7;font-weight:500}
+.tb-score{font-size:24px;font-weight:600;color:#3C3489}
+.tb-right{text-align:right}
+.tb-name{font-size:13px;color:#7F77DD;font-weight:500}
+.tb-level{font-size:11px;padding:2px 10px;border-radius:10px;margin-top:3px;display:inline-block;font-weight:500}
+.lv-low{background:#E1F5EE;color:#0F6E56}
+.lv-mid{background:#FAEEDA;color:#854F0B}
+.lv-hi{background:#FAECE7;color:#993C1D}
+.prog-bar{height:5px;background:#CECBF6;border-radius:5px;margin-top:7px;overflow:hidden;width:130px}
+.prog-fill{height:100%;background:#7F77DD;border-radius:5px;transition:width .4s}
+
+.screen{display:none}.screen.active{display:block}
+
+.intro-card{background:#fff;border:0.5px solid rgba(0,0,0,.1);border-radius:20px;padding:2.2rem 1.8rem;text-align:center}
+.intro-emoji{font-size:46px;margin-bottom:.8rem;line-height:1}
+.intro-h{font-size:21px;font-weight:600;color:#3C3489;margin-bottom:.3rem}
+.intro-sub{font-size:13px;color:#7F77DD;margin-bottom:1.4rem;line-height:1.7}
+.name-row{display:flex;flex-direction:column;gap:10px;margin-bottom:1.3rem;text-align:left}
+.name-label{font-size:12px;color:#534AB7;font-weight:600;margin-bottom:3px}
+.name-row input{width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid #CECBF6;font-size:14px;font-family:inherit;background:#fff;color:#26215C;outline:none}
+.name-row input:focus{border-color:#7F77DD}
+.lv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.4rem}
+.lv-btn{padding:14px 8px;border-radius:14px;border:2px solid #CECBF6;background:#fff;cursor:pointer;font-family:inherit;transition:all .2s;text-align:center}
+.lv-btn .lv-icon{font-size:24px;margin-bottom:5px;line-height:1}
+.lv-btn .lv-name{font-size:14px;font-weight:600;color:#26215C}
+.lv-btn .lv-desc{font-size:11px;color:#888;margin-top:3px;line-height:1.4}
+.lv-btn.selected-low{border-color:#5DCAA5;background:#E1F5EE}
+.lv-btn.selected-mid{border-color:#EF9F27;background:#FAEEDA}
+.lv-btn.selected-hi{border-color:#F0997B;background:#FAECE7}
+.go-btn{width:100%;padding:12px;border-radius:12px;background:#7F77DD;color:#fff;font-size:15px;font-weight:600;font-family:inherit;border:none;cursor:pointer;transition:opacity .15s}
+.go-btn:hover{opacity:.88}
+.go-btn:disabled{opacity:.4;cursor:default}
+
+.q-card{background:#fff;border:0.5px solid rgba(0,0,0,.1);border-radius:20px;padding:1.8rem 1.4rem;margin-bottom:1rem;text-align:center}
+.q-badge{display:inline-block;background:#EEEDFE;color:#534AB7;font-size:11px;font-weight:600;padding:3px 12px;border-radius:20px;margin-bottom:.9rem}
+.q-expr{font-size:26px;min-height:58px;display:flex;align-items:center;justify-content:center;margin-bottom:1.2rem;color:#26215C}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.c-btn{padding:16px 8px;border-radius:14px;border:1.5px solid #CECBF6;background:#fff;font-size:20px;cursor:pointer;font-family:inherit;transition:background .15s,border-color .15s,transform .1s;display:flex;align-items:center;justify-content:center;min-height:68px}
+.c-btn:hover:not(:disabled){background:#EEEDFE;border-color:#AFA9EC}
+.c-btn:active{transform:scale(.97)}
+.c-btn.correct{background:#E1F5EE;border-color:#5DCAA5}
+.c-btn.wrong{background:#FCEBEB;border-color:#F09595}
+.c-btn:disabled{cursor:default}
+.feedback{margin-top:.8rem;font-size:13px;font-weight:500;min-height:24px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.feedback.ok{color:#0F6E56}.feedback.no{color:#A32D2D}
+
+.result-hero{background:#EEEDFE;border-radius:20px;padding:2rem 1.4rem;margin-bottom:1rem;text-align:center}
+.res-trophy{font-size:54px;line-height:1;margin-bottom:.6rem}
+.res-title{font-size:22px;font-weight:600;color:#3C3489;margin-bottom:.3rem}
+.res-big{font-size:40px;font-weight:600;color:#534AB7}
+.res-sub{font-size:14px;color:#7F77DD;margin-top:.3rem}
+.res-msg{font-size:14px;color:#534AB7;margin-top:.6rem;font-weight:500}
+
+.hall-card{background:#fff;border:0.5px solid rgba(0,0,0,.1);border-radius:16px;padding:1.2rem 1.2rem .8rem;margin-bottom:1rem}
+.hall-hdr{font-size:13px;color:#888;font-weight:500;margin-bottom:.8rem}
+.hall-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:0.5px solid rgba(0,0,0,.07)}
+.hall-row:last-child{border-bottom:none}
+.h-rank{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.r1{background:#FAEEDA;color:#633806}.r2{background:#F1EFE8;color:#444441}.r3{background:#FAECE7;color:#712B13}.rn{background:#EEEDFE;color:#3C3489}
+.h-name{flex:1;font-size:14px;color:#26215C}
+.h-lv{font-size:11px;color:#888}
+.h-pts{font-size:15px;font-weight:600;color:#534AB7}
+.h-me{font-size:10px;background:#EEEDFE;color:#534AB7;padding:2px 7px;border-radius:10px;margin-left:4px}
+
+.act-row{display:flex;gap:10px}
+.act-btn{flex:1;padding:11px;border-radius:12px;font-size:14px;font-family:inherit;cursor:pointer;border:1.5px solid #AFA9EC;background:transparent;color:#534AB7;font-weight:500;transition:background .2s}
+.act-btn:hover{background:#EEEDFE}
+.act-btn.pri{background:#7F77DD;border-color:#7F77DD;color:#fff}
+.act-btn.pri:hover{opacity:.88}
+
+.sheets-box{border-radius:14px;padding:1rem 1.2rem;margin-bottom:1rem}
+.sheets-box.pending{background:#E1F5EE}
+.sheets-box.ok{background:#E1F5EE}
+.sheets-box.err{background:#FAEEDA}
+.sheets-box.none{background:#FAEEDA}
+.sheets-status{font-size:14px;font-weight:600;margin-bottom:3px}
+.sheets-note{font-size:12px}
+.pending .sheets-status,.ok .sheets-status{color:#085041}.pending .sheets-note,.ok .sheets-note{color:#0F6E56}
+.err .sheets-status,.none .sheets-status{color:#633806}.err .sheets-note,.none .sheets-note{color:#854F0B}
+
+.url-guide{background:#FAEEDA;border-radius:12px;padding:.9rem 1rem;margin-bottom:1rem;font-size:12px;color:#633806;line-height:1.8;display:none}
+.url-guide code{background:#F5E0C0;padding:1px 5px;border-radius:4px;font-family:monospace;font-size:11px}
+</style>
+</head>
+<body>
+<div class="qwrap">
+
+<div id="s-intro" class="screen active">
+  <div class="intro-card">
+    <div class="intro-emoji">➗</div>
+    <div class="intro-h">분수 덧셈·뺄셈 퀴즈</div>
+    <div class="intro-sub">난이도를 선택하고 이름을 입력한 뒤 시작해요!</div>
+    <div class="name-row">
+      <div><div class="name-label">이름</div><input id="inp-name" type="text" placeholder="예: 김민준" maxlength="10"/></div>
+      <div><div class="name-label">팀 / 모둠</div><input id="inp-team" type="text" placeholder="예: 1모둠" maxlength="10"/></div>
+    </div>
+    <div class="lv-grid">
+      <button class="lv-btn" id="btn-low" onclick="selLv('low')">
+        <div class="lv-icon">🌱</div>
+        <div class="lv-name">하</div>
+        <div class="lv-desc">같은 분모<br>단순 계산</div>
+      </button>
+      <button class="lv-btn" id="btn-mid" onclick="selLv('mid')">
+        <div class="lv-icon">🌿</div>
+        <div class="lv-name">중</div>
+        <div class="lv-desc">다른 분모<br>약분 포함</div>
+      </button>
+      <button class="lv-btn" id="btn-hi" onclick="selLv('hi')">
+        <div class="lv-icon">🌳</div>
+        <div class="lv-name">상</div>
+        <div class="lv-desc">대분수·<br>혼합 계산</div>
+      </button>
+    </div>
+    <button class="go-btn" id="go-btn" onclick="startQuiz()" disabled>퀴즈 시작!</button>
+  </div>
+</div>
+
+<div id="s-quiz" class="screen">
+  <div class="top-bar">
+    <div>
+      <div class="tb-score-label">현재 점수</div>
+      <div class="tb-score" id="tb-score">0점</div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="tb-right">
+      <div class="tb-name" id="tb-name">-</div>
+      <div class="tb-level" id="tb-level">-</div>
+    </div>
+  </div>
+  <div id="q-area"></div>
+</div>
+
+<div id="s-result" class="screen">
+  <div class="result-hero">
+    <div class="res-trophy" id="res-trophy">🏆</div>
+    <div class="res-title">참 잘했어요!</div>
+    <div class="res-big" id="res-big">0점</div>
+    <div class="res-sub" id="res-sub"></div>
+    <div class="res-msg" id="res-msg"></div>
+  </div>
+  <div class="sheets-box pending" id="sheets-box">
+    <div class="sheets-status" id="sheets-status">📊 점수 기록 중...</div>
+    <div class="sheets-note" id="sheets-note">Google 스프레드시트에 결과를 저장하고 있어요.</div>
+  </div>
+  <div class="url-guide" id="url-guide">
+    <strong>⚙️ 선생님께:</strong> 아래 파일 상단의 <code>SCRIPT_URL</code>을 Google Apps Script 웹앱 URL로 교체하면 자동 기록됩니다.
+  </div>
+  <div class="hall-card">
+    <div class="hall-hdr">🏅 명예의 전당</div>
+    <div id="hall-list"></div>
+  </div>
+  <div class="act-row">
+    <button class="act-btn" onclick="goIntro()">다른 학생</button>
+    <button class="act-btn pri" onclick="retryQuiz()">다시 풀기</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   ★ 선생님: Apps Script 웹앱 URL을 여기에 붙여넣으세요!
+   배포 방법은 파일 하단 주석을 참고하세요.
+════════════════════════════════════════ */
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyw5HIDPFn76WFe8Q38UA7F3xn8FlftwKouR1bhi2zpjEy1HzHXvabqm7izZRH7FL1N/exec';
+
+/* ── 분수 유틸 ── */
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=b;b=a%b;a=t;}return a;}
+function reduce(n,d){if(d===0)return{n:0,d:1};var g=gcd(Math.abs(n),Math.abs(d));return{n:n/g,d:d/g};}
+function fracEq(a,b){var ra=reduce(a.n,a.d),rb=reduce(b.n,b.d);return ra.n===rb.n&&ra.d===rb.d;}
+function renderFrac(obj){var r=reduce(obj.n,obj.d);if(r.d===1)return ''+r.n;return '\\dfrac{'+r.n+'}{'+r.d+'}';}
+function kt(tex,el){try{katex.render(tex,el,{throwOnError:false,displayMode:true});}catch(e){el.textContent=tex;}}
+
+/* ── 문제 은행 ── */
+var BANKS={
+  low:[
+    {tex:'\\dfrac{1}{4}+\\dfrac{2}{4}',ans:{n:3,d:4},explain:'\\frac{1+2}{4}=\\frac{3}{4}'},
+    {tex:'\\dfrac{3}{5}+\\dfrac{1}{5}',ans:{n:4,d:5},explain:'\\frac{3+1}{5}=\\frac{4}{5}'},
+    {tex:'\\dfrac{5}{6}-\\dfrac{1}{6}',ans:{n:2,d:3},explain:'\\frac{5-1}{6}=\\frac{4}{6}=\\frac{2}{3}'},
+    {tex:'\\dfrac{7}{8}-\\dfrac{3}{8}',ans:{n:1,d:2},explain:'\\frac{7-3}{8}=\\frac{4}{8}=\\frac{1}{2}'},
+    {tex:'\\dfrac{2}{7}+\\dfrac{3}{7}',ans:{n:5,d:7},explain:'\\frac{2+3}{7}=\\frac{5}{7}'},
+    {tex:'\\dfrac{4}{9}+\\dfrac{2}{9}',ans:{n:2,d:3},explain:'\\frac{4+2}{9}=\\frac{6}{9}=\\frac{2}{3}'},
+    {tex:'\\dfrac{5}{8}+\\dfrac{1}{8}',ans:{n:3,d:4},explain:'\\frac{5+1}{8}=\\frac{6}{8}=\\frac{3}{4}'},
+    {tex:'\\dfrac{7}{10}-\\dfrac{3}{10}',ans:{n:2,d:5},explain:'\\frac{7-3}{10}=\\frac{4}{10}=\\frac{2}{5}'},
+    {tex:'\\dfrac{9}{12}-\\dfrac{3}{12}',ans:{n:1,d:2},explain:'\\frac{9-3}{12}=\\frac{6}{12}=\\frac{1}{2}'},
+    {tex:'\\dfrac{1}{6}+\\dfrac{3}{6}',ans:{n:2,d:3},explain:'\\frac{1+3}{6}=\\frac{4}{6}=\\frac{2}{3}'}
+  ],
+  mid:[
+    {tex:'\\dfrac{1}{2}+\\dfrac{1}{3}',ans:{n:5,d:6},explain:'\\frac{3}{6}+\\frac{2}{6}=\\frac{5}{6}'},
+    {tex:'\\dfrac{3}{4}-\\dfrac{1}{6}',ans:{n:7,d:12},explain:'\\frac{9}{12}-\\frac{2}{12}=\\frac{7}{12}'},
+    {tex:'\\dfrac{2}{3}+\\dfrac{1}{4}',ans:{n:11,d:12},explain:'\\frac{8}{12}+\\frac{3}{12}=\\frac{11}{12}'},
+    {tex:'\\dfrac{5}{6}-\\dfrac{1}{4}',ans:{n:7,d:12},explain:'\\frac{10}{12}-\\frac{3}{12}=\\frac{7}{12}'},
+    {tex:'\\dfrac{1}{3}+\\dfrac{3}{8}',ans:{n:17,d:24},explain:'\\frac{8}{24}+\\frac{9}{24}=\\frac{17}{24}'},
+    {tex:'\\dfrac{7}{8}-\\dfrac{1}{3}',ans:{n:13,d:24},explain:'\\frac{21}{24}-\\frac{8}{24}=\\frac{13}{24}'},
+    {tex:'\\dfrac{1}{4}+\\dfrac{2}{5}',ans:{n:13,d:20},explain:'\\frac{5}{20}+\\frac{8}{20}=\\frac{13}{20}'},
+    {tex:'\\dfrac{3}{5}-\\dfrac{1}{4}',ans:{n:7,d:20},explain:'\\frac{12}{20}-\\frac{5}{20}=\\frac{7}{20}'},
+    {tex:'\\dfrac{2}{3}+\\dfrac{1}{6}',ans:{n:5,d:6},explain:'\\frac{4}{6}+\\frac{1}{6}=\\frac{5}{6}'},
+    {tex:'\\dfrac{5}{6}-\\dfrac{2}{9}',ans:{n:11,d:18},explain:'\\frac{15}{18}-\\frac{4}{18}=\\frac{11}{18}'}
+  ],
+  hi:[
+    {tex:'1\\dfrac{1}{2}+\\dfrac{2}{3}',ans:{n:13,d:6},explain:'\\frac{3}{2}+\\frac{2}{3}=\\frac{9}{6}+\\frac{4}{6}=\\frac{13}{6}=2\\frac{1}{6}'},
+    {tex:'2\\dfrac{1}{4}-1\\dfrac{2}{3}',ans:{n:7,d:12},explain:'\\frac{9}{4}-\\frac{5}{3}=\\frac{27}{12}-\\frac{20}{12}=\\frac{7}{12}'},
+    {tex:'1\\dfrac{3}{5}+\\dfrac{3}{4}',ans:{n:47,d:20},explain:'\\frac{8}{5}+\\frac{3}{4}=\\frac{32}{20}+\\frac{15}{20}=\\frac{47}{20}=2\\frac{7}{20}'},
+    {tex:'3\\dfrac{1}{3}-1\\dfrac{3}{4}',ans:{n:19,d:12},explain:'\\frac{10}{3}-\\frac{7}{4}=\\frac{40}{12}-\\frac{21}{12}=\\frac{19}{12}=1\\frac{7}{12}'},
+    {tex:'2\\dfrac{2}{3}+1\\dfrac{1}{4}',ans:{n:47,d:12},explain:'\\frac{8}{3}+\\frac{5}{4}=\\frac{32}{12}+\\frac{15}{12}=\\frac{47}{12}=3\\frac{11}{12}'},
+    {tex:'2\\dfrac{1}{6}-\\dfrac{5}{8}',ans:{n:37,d:24},explain:'\\frac{13}{6}-\\frac{5}{8}=\\frac{52}{24}-\\frac{15}{24}=\\frac{37}{24}=1\\frac{13}{24}'},
+    {tex:'1\\dfrac{3}{8}+2\\dfrac{1}{6}',ans:{n:85,d:24},explain:'\\frac{11}{8}+\\frac{13}{6}=\\frac{33}{24}+\\frac{52}{24}=\\frac{85}{24}=3\\frac{13}{24}'},
+    {tex:'3\\dfrac{1}{4}-1\\dfrac{5}{6}',ans:{n:17,d:12},explain:'\\frac{13}{4}-\\frac{11}{6}=\\frac{39}{12}-\\frac{22}{12}=\\frac{17}{12}=1\\frac{5}{12}'},
+    {tex:'1\\dfrac{2}{5}+2\\dfrac{3}{4}',ans:{n:83,d:20},explain:'\\frac{7}{5}+\\frac{11}{4}=\\frac{28}{20}+\\frac{55}{20}=\\frac{83}{20}=4\\frac{3}{20}'},
+    {tex:'4\\dfrac{1}{3}-2\\dfrac{3}{5}',ans:{n:26,d:15},explain:'\\frac{13}{3}-\\frac{13}{5}=\\frac{65}{15}-\\frac{39}{15}=\\frac{26}{15}=1\\frac{11}{15}'}
+  ]
+};
+
+function makeWrong(correct){
+  var pool=[];
+  var cn=correct.n,cd=correct.d;
+  var cands=[{n:cn+1,d:cd},{n:cn-1,d:cd},{n:cn,d:cd+1},{n:cn,d:cd-1},{n:cn+cd,d:cd*2},{n:cn+1,d:cd+2},{n:cn-1,d:cd+2},{n:cn+2,d:cd+1}];
+  for(var i=0;i<cands.length;i++){
+    var c=cands[i];
+    if(c.d<=0||c.n<=0)continue;
+    if(fracEq(c,correct))continue;
+    var dup=false;
+    for(var j=0;j<pool.length;j++){if(fracEq(pool[j],c)){dup=true;break;}}
+    if(!dup)pool.push(c);
+    if(pool.length>=3)break;
+  }
+  while(pool.length<3){
+    var r={n:cn+(pool.length+2),d:cd+1};
+    if(!fracEq(r,correct))pool.push(r);
+    else pool.push({n:cn+pool.length+3,d:cd+2});
+  }
+  return pool.slice(0,3);
+}
+
+var LV_LABELS={low:'🌱 하',mid:'🌿 중',hi:'🌳 상'};
+var LV_CLASSES={low:'lv-low',mid:'lv-mid',hi:'lv-hi'};
+var playerName='',playerTeam='',level='',score=0,cur=0,answered=false,questions=[];
+var hall=[];
+try{hall=JSON.parse(localStorage.getItem('frac2_hall')||'[]');}catch(e){}
+
+function selLv(lv){
+  level=lv;
+  ['low','mid','hi'].forEach(function(l){
+    var b=document.getElementById('btn-'+l);
+    b.className='lv-btn';
+    if(l===lv)b.classList.add('selected-'+l);
+  });
+  document.getElementById('go-btn').disabled=false;
+}
+
+function show(id){document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});document.getElementById(id).classList.add('active');}
+
+function startQuiz(){
+  playerName=document.getElementById('inp-name').value.trim()||'이름없음';
+  playerTeam=document.getElementById('inp-team').value.trim()||'팀없음';
+  score=0;cur=0;
+  questions=BANKS[level].slice();
+  document.getElementById('tb-name').textContent=playerName;
+  document.getElementById('tb-level').textContent=LV_LABELS[level];
+  document.getElementById('tb-level').className='tb-level '+LV_CLASSES[level];
+  document.getElementById('tb-score').textContent='0점';
+  document.getElementById('prog-fill').style.width='0%';
+  show('s-quiz');
+  renderQ();
+}
+
+function renderQ(){
+  document.getElementById('prog-fill').style.width=(cur/questions.length*100)+'%';
+  answered=false;
+  var q=questions[cur];
+  var wrongs=makeWrong(q.ans);
+  var opts=[q.ans].concat(wrongs);
+  opts.sort(function(){return Math.random()-.5;});
+  var area=document.getElementById('q-area');
+  area.innerHTML=
+    '<div class="q-card">'+
+      '<div class="q-badge">문제 '+(cur+1)+' / '+questions.length+'</div>'+
+      '<div class="q-expr" id="q-expr"></div>'+
+      '<div class="choices" id="choices">'+
+        opts.map(function(o,i){return '<button class="c-btn" id="cb'+i+'" onclick="pick('+i+')"><span id="cs'+i+'"></span></button>';}).join('')+
+      '</div>'+
+      '<div class="feedback" id="feedback"></div>'+
+    '</div>';
+  kt(q.tex,document.getElementById('q-expr'));
+  opts.forEach(function(o,i){
+    kt(renderFrac(o),document.getElementById('cs'+i));
+    document.getElementById('cb'+i)._frac=o;
+  });
+}
+
+function pick(i){
+  if(answered)return;
+  answered=true;
+  var q=questions[cur];
+  var btns=document.querySelectorAll('.c-btn');
+  var fb=document.getElementById('feedback');
+  btns.forEach(function(b){b.disabled=true;});
+  var chosen=btns[i]._frac;
+  var isCorrect=fracEq(chosen,q.ans);
+  if(isCorrect){
+    score+=10;
+    btns[i].classList.add('correct');
+    fb.className='feedback ok';
+    fb.textContent='정답! ';
+    var sp=document.createElement('span');
+    kt(q.explain,sp);sp.style.fontSize='12px';
+    fb.appendChild(sp);
+    document.getElementById('tb-score').textContent=score+'점';
+  } else {
+    btns[i].classList.add('wrong');
+    btns.forEach(function(b){if(fracEq(b._frac,q.ans))b.classList.add('correct');});
+    fb.className='feedback no';
+    fb.textContent='아쉬워요! 정답: ';
+    var sp2=document.createElement('span');
+    kt(renderFrac(q.ans),sp2);sp2.style.fontSize='18px';
+    fb.appendChild(sp2);
+  }
+  setTimeout(function(){cur++;if(cur<questions.length){renderQ();}else{showResult();}},1600);
+}
+
+function showResult(){
+  var correct=score/10;
+  var trophy=score===100?'🏆':score>=60?'🥈':'🥉';
+  var msg=score===100?'만점! 분수 마스터예요!':score>=60?'잘했어요! 조금만 더 연습해봐요.':'다시 도전해봐요!';
+  document.getElementById('res-trophy').textContent=trophy;
+  document.getElementById('res-big').textContent=score+'점';
+  document.getElementById('res-sub').textContent=questions.length+'문제 중 '+correct+'문제 정답 · '+LV_LABELS[level];
+  document.getElementById('res-msg').textContent=msg;
+  var entry={name:playerName,team:playerTeam,score:score,level:LV_LABELS[level],correct:correct,total:questions.length,date:new Date().toLocaleDateString('ko-KR')};
+  hall.push(entry);
+  hall.sort(function(a,b){return b.score-a.score;});
+  if(hall.length>10)hall=hall.slice(0,10);
+  try{localStorage.setItem('frac2_hall',JSON.stringify(hall));}catch(e){}
+  renderHall(entry);
+  show('s-result');
+  sendToSheets(entry);
+}
+
+function renderHall(me){
+  var list=document.getElementById('hall-list');
+  if(!hall.length){list.innerHTML='<div style="font-size:13px;color:#888;padding:8px 0">아직 기록이 없어요.</div>';return;}
+  list.innerHTML=hall.slice(0,8).map(function(e,i){
+    var rc=i===0?'r1':i===1?'r2':i===2?'r3':'rn';
+    var isMe=e.name===me.name&&e.score===me.score&&e.level===me.level;
+    return '<div class="hall-row">'+
+      '<div class="h-rank '+rc+'">'+(i+1)+'</div>'+
+      '<div class="h-name">'+e.name+(isMe?'<span class="h-me">나</span>':'')+
+        '<br><span class="h-lv">'+e.team+' · '+e.level+'</span></div>'+
+      '<div class="h-pts">'+e.score+'점</div>'+
+    '</div>';
+  }).join('');
+}
+
+function sendToSheets(entry){
+  var box=document.getElementById('sheets-box');
+  var st=document.getElementById('sheets-status');
+  var sn=document.getElementById('sheets-note');
+  if(!SCRIPT_URL||SCRIPT_URL==='YOUR_APPS_SCRIPT_URL_HERE'){
+    box.className='sheets-box none';
+    st.textContent='⚙️ 스프레드시트 미연결';
+    sn.textContent='SCRIPT_URL을 설정하면 자동 기록됩니다.';
+    document.getElementById('url-guide').style.display='block';
+    return;
+  }
+  var params=new URLSearchParams({name:entry.name,team:entry.team,score:entry.score,level:entry.level,correct:entry.correct,total:entry.total,date:entry.date});
+  fetch(SCRIPT_URL+'?'+params,{method:'GET',mode:'no-cors'})
+    .then(function(){
+      box.className='sheets-box ok';
+      st.textContent='✅ 스프레드시트에 기록 완료!';
+      sn.textContent=entry.name+' ('+entry.team+') '+entry.score+'점 저장됨';
+    })
+    .catch(function(){
+      box.className='sheets-box err';
+      st.textContent='❌ 저장 실패 — URL을 확인해주세요';
+      sn.textContent='배포 설정에서 액세스를 "모든 사용자"로 바꿔주세요.';
+    });
+}
+
+function goIntro(){show('s-intro');}
+function retryQuiz(){score=0;cur=0;document.getElementById('tb-score').textContent='0점';document.getElementById('prog-fill').style.width='0%';show('s-quiz');renderQ();}
+</script>
+
+<!--
+════════════════════════════════════════════════════
+  ★ Google Apps Script 설정 가이드 (선생님용)
+════════════════════════════════════════════════════
+
+[ 1단계 ] 구글 스프레드시트 만들기
+  - 새 스프레드시트 생성
+  - 1행 헤더 입력:
+    A1: 이름  B1: 팀  C1: 점수  D1: 난이도  E1: 정답수  F1: 총문제  G1: 날짜  H1: 제출시각
+
+[ 2단계 ] Apps Script 작성
+  - 상단 메뉴 → 확장 프로그램 → Apps Script
+  - 아래 코드 전체를 붙여넣고 저장 (Ctrl+S):
+
+  function doGet(e) {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var p = e.parameter;
+    sheet.appendRow([
+      p.name, p.team, Number(p.score), p.level,
+      Number(p.correct), Number(p.total), p.date, new Date()
+    ]);
+    return ContentService.createTextOutput('OK');
+  }
+
+[ 3단계 ] 웹앱으로 배포
+  - Apps Script 화면 → 우측 상단 "배포" → "새 배포"
+  - 유형: 웹 앱
+  - 실행 계정: 나 (현재 사용자)
+  - 액세스 권한: 모든 사용자  ← 반드시 이것으로!
+  - "배포" 클릭 → 웹앱 URL 복사
+
+[ 4단계 ] URL 교체
+  - 이 파일 상단의 SCRIPT_URL = 'YOUR_APPS_SCRIPT_URL_HERE' 를
+    복사한 URL로 교체하고 저장
+
+[ 5단계 ] 배포
+  - GitHub Pages: 파일명을 index.html로 바꿔 업로드 → Pages 설정 켜기
+  - 또는 Google Drive: 파일 업로드 → 링크 공유 (뷰어 허용)
+  - QR코드 생성 후 교실에 출력하거나 화면에 띄우기
+
+[ 주의사항 ]
+  - 코드 수정 후에는 반드시 "새 버전"으로 재배포하세요
+  - 배포 후 브라우저에서 URL 직접 입력해 OK 응답 확인하세요
+    예: https://script.google.com/.../exec?name=테스트&team=1모둠&score=100&level=중&correct=10&total=10&date=2026-03-28
+════════════════════════════════════════════════════
+-->
+</body>
+</html>
